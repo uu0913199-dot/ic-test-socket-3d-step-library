@@ -1,518 +1,503 @@
-#!/usr/bin/env python3
-"""Parametric IC Test Socket 3D STEP (AP214) & Keep-Out SVG Generator.
+"""Generate structured 3D STEP (AP214) models & 2D SVG blueprints for all FOOTPRINTS using auto_2d3d.
 
-Run headless via FreeCAD:
-  /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd generate_step_library.py
+Run with FreeCAD's bundled Python:
+    /Applications/FreeCAD.app/Contents/Resources/bin/python tools/build_footprint_cad_auto2d3d.py
 """
 from __future__ import annotations
 
-import csv
-import hashlib
-import json
+from html import escape
 import math
 from pathlib import Path
-from typing import Any, Dict, List
+import sys
+from typing import Any, Dict, List, Tuple
 
-import FreeCAD
-import Part
+ICSOCKET_ROOT = Path(__file__).resolve().parents[1]
+AUTO2D3D_ROOT = ICSOCKET_ROOT.parent / "auto_2d3d"
+FREECAD_LIB = Path(sys.executable).resolve().parent.parent / "lib"
 
-BASE_DIR = Path(__file__).resolve().parent
-MODELS_DIR = BASE_DIR / "models"
-PREVIEWS_DIR = BASE_DIR / "previews"
+for entry in (str(ICSOCKET_ROOT), str(AUTO2D3D_ROOT), str(FREECAD_LIB)):
+    if Path(entry).exists() and entry not in sys.path:
+        sys.path.insert(0, entry)
 
-FOOTPRINTS: List[Dict[str, Any]] = [
-    {
-        "slug": "qfn-32-5x5mm-0-5mm-pitch-socket",
-        "code": "QFN-32 (5x5 mm, 0.5 mm pitch)",
-        "family": "QFN",
-        "family_slug": "qfn-dfn-test-sockets",
-        "line": "CONTINUITY",
-        "pins": 32,
-        "body_x": 5.0,
-        "body_y": 5.0,
-        "pitch": 0.50,
-        "keepout_x": 21.0,
-        "keepout_y": 21.0,
-        "base_h": 7.5,
-        "lid_h": 6.5,
-        "pocket_d": 1.2,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Clamshell",
-    },
-    {
-        "slug": "qfn-48-7x7mm-0-5mm-pitch-socket",
-        "code": "QFN-48 (7x7 mm, 0.5 mm pitch)",
-        "family": "QFN",
-        "family_slug": "qfn-dfn-test-sockets",
-        "line": "CONTINUITY",
-        "pins": 48,
-        "body_x": 7.0,
-        "body_y": 7.0,
-        "pitch": 0.50,
-        "keepout_x": 23.0,
-        "keepout_y": 23.0,
-        "base_h": 7.5,
-        "lid_h": 6.5,
-        "pocket_d": 1.2,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Clamshell",
-    },
-    {
-        "slug": "qfn-64-9x9mm-0-5mm-pitch-socket",
-        "code": "QFN-64 (9x9 mm, 0.5 mm pitch)",
-        "family": "QFN",
-        "family_slug": "qfn-dfn-test-sockets",
-        "line": "BURN_IN",
-        "pins": 64,
-        "body_x": 9.0,
-        "body_y": 9.0,
-        "pitch": 0.50,
-        "keepout_x": 29.0,
-        "keepout_y": 29.0,
-        "base_h": 9.0,
-        "lid_h": 7.5,
-        "pocket_d": 1.3,
-        "mount_screw": "M2.5",
-        "mount_hole_d": 2.7,
-        "env": "chamber",
-        "lid_style": "Open-Top / Clamshell",
-    },
-    {
-        "slug": "bga-144-10x10mm-0-8mm-pitch-socket",
-        "code": "BGA-144 (10x10 mm, 0.8 mm pitch)",
-        "family": "BGA",
-        "family_slug": "bga-test-sockets",
-        "line": "CONTINUITY",
-        "pins": 144,
-        "body_x": 10.0,
-        "body_y": 10.0,
-        "pitch": 0.80,
-        "keepout_x": 26.0,
-        "keepout_y": 26.0,
-        "base_h": 8.0,
-        "lid_h": 7.0,
-        "pocket_d": 1.4,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Clamshell",
-    },
-    {
-        "slug": "bga-256-17x17mm-1-0mm-pitch-socket",
-        "code": "BGA-256 (17x17 mm, 1.0 mm pitch)",
-        "family": "BGA",
-        "family_slug": "bga-test-sockets",
-        "line": "BURN_IN",
-        "pins": 256,
-        "body_x": 17.0,
-        "body_y": 17.0,
-        "pitch": 1.00,
-        "keepout_x": 37.0,
-        "keepout_y": 37.0,
-        "base_h": 10.0,
-        "lid_h": 9.0,
-        "pocket_d": 1.8,
-        "mount_screw": "M2.5",
-        "mount_hole_d": 2.7,
-        "env": "chamber",
-        "lid_style": "Clamshell / Rotary",
-    },
-    {
-        "slug": "bga-484-23x23mm-1-0mm-pitch-socket",
-        "code": "BGA-484 (23x23 mm, 1.0 mm pitch)",
-        "family": "BGA",
-        "family_slug": "bga-test-sockets",
-        "line": "AI_OPEN_SHORT",
-        "pins": 484,
-        "body_x": 23.0,
-        "body_y": 23.0,
-        "pitch": 1.00,
-        "keepout_x": 43.0,
-        "keepout_y": 43.0,
-        "base_h": 11.0,
-        "lid_h": 11.0,
-        "pocket_d": 2.0,
-        "mount_screw": "M3",
-        "mount_hole_d": 3.2,
-        "env": "room",
-        "lid_style": "Screw-Down Floating Plate",
-    },
-    {
-        "slug": "fcbga-1156-35x35mm-1-0mm-pitch-socket",
-        "code": "FCBGA-1156 (35x35 mm, 1.0 mm pitch)",
-        "family": "BGA",
-        "family_slug": "bga-test-sockets",
-        "line": "AI_OPEN_SHORT",
-        "pins": 1156,
-        "body_x": 35.0,
-        "body_y": 35.0,
-        "pitch": 1.00,
-        "keepout_x": 55.0,
-        "keepout_y": 55.0,
-        "base_h": 12.5,
-        "lid_h": 13.0,
-        "pocket_d": 2.4,
-        "mount_screw": "M3",
-        "mount_hole_d": 3.2,
-        "env": "room",
-        "lid_style": "Rotary Screw-Down + Stiffener",
-    },
-    {
-        "slug": "wlcsp-36-0-4mm-pitch-socket",
-        "code": "WLCSP-36 (3.0x3.0 mm, 0.4 mm pitch)",
-        "family": "WLCSP",
-        "family_slug": "wlcsp-test-sockets",
-        "line": "AI_OPEN_SHORT",
-        "pins": 36,
-        "body_x": 3.0,
-        "body_y": 3.0,
-        "pitch": 0.40,
-        "keepout_x": 23.0,
-        "keepout_y": 23.0,
-        "base_h": 8.0,
-        "lid_h": 6.5,
-        "pocket_d": 0.9,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Precision Clamshell",
-    },
-    {
-        "slug": "to-247-4l-kelvin-sic-mosfet-socket",
-        "code": "TO-247-4L Kelvin (SiC / GaN, 2.54 mm pitch)",
-        "family": "TO_POWER",
-        "family_slug": "to-247-power-module-sockets",
-        "line": "POWER",
-        "pins": 4,
-        "body_x": 16.0,
-        "body_y": 21.0,
-        "pitch": 2.54,
-        "keepout_x": 38.0,
-        "keepout_y": 43.0,
-        "base_h": 11.5,
-        "lid_h": 9.0,
-        "pocket_d": 3.0,
-        "mount_screw": "M3",
-        "mount_hole_d": 3.2,
-        "env": "power",
-        "lid_style": "Kelvin Dielectric Clamp",
-    },
-    {
-        "slug": "to-247-3l-high-current-power-socket",
-        "code": "TO-247-3L Power Device (5.45 mm pitch)",
-        "family": "TO_POWER",
-        "family_slug": "to-247-power-module-sockets",
-        "line": "POWER",
-        "pins": 3,
-        "body_x": 16.0,
-        "body_y": 21.0,
-        "pitch": 5.45,
-        "keepout_x": 38.0,
-        "keepout_y": 43.0,
-        "base_h": 11.5,
-        "lid_h": 9.0,
-        "pocket_d": 3.0,
-        "mount_screw": "M3",
-        "mount_hole_d": 3.2,
-        "env": "power",
-        "lid_style": "Kelvin Dielectric Clamp",
-    },
-    {
-        "slug": "lqfp-64-10x10mm-0-5mm-pitch-socket",
-        "code": "LQFP-64 (10x10 mm body / 12x12 mm span, 0.5 mm pitch)",
-        "family": "QFP",
-        "family_slug": "qfp-tqfp-lqfp-test-sockets",
-        "line": "CONTINUITY",
-        "pins": 64,
-        "body_x": 12.0,
-        "body_y": 12.0,
-        "pitch": 0.50,
-        "keepout_x": 28.0,
-        "keepout_y": 28.0,
-        "base_h": 8.0,
-        "lid_h": 7.0,
-        "pocket_d": 1.6,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Clamshell",
-    },
-    {
-        "slug": "soic-8-150mil-1-27mm-pitch-socket",
-        "code": "SOIC-8 150 mil (4.9x6.0 mm span, 1.27 mm pitch)",
-        "family": "QFP",
-        "family_slug": "soic-sop-tssop-test-sockets",
-        "line": "CONTINUITY",
-        "pins": 8,
-        "body_x": 4.9,
-        "body_y": 6.0,
-        "pitch": 1.27,
-        "keepout_x": 21.0,
-        "keepout_y": 22.0,
-        "base_h": 7.5,
-        "lid_h": 6.0,
-        "pocket_d": 1.5,
-        "mount_screw": "M2",
-        "mount_hole_d": 2.2,
-        "env": "room",
-        "lid_style": "Clamshell",
-    },
-]
+import FreeCAD as App  # type: ignore
+import Import  # type: ignore
+import Part  # type: ignore
+
+from app.content.footprints import FOOTPRINTS
+from socketgen import build as sg_build  # type: ignore
+from socketgen import render as sg_render  # type: ignore
+from socketgen.spec import Chip, Pogo, qfn as sg_qfn  # type: ignore
+import matplotlib.pyplot as plt  # type: ignore
+
+CAD_DIR = ICSOCKET_ROOT / "app" / "static" / "downloads" / "cad"
 
 
-def build_socket_solid(fp: Dict[str, Any]) -> Part.Shape:
-    """Build parametric B-Rep solid assembly representing socket housing, pocket, holes, and actuator lid."""
+def _derive_auto2d3d_chip_and_pogo(fp: Dict[str, Any]) -> Tuple[Chip, Pogo, str]:
+    """Build a validated auto_2d3d socketgen Chip + Pogo specification for a footprint."""
+    slug = fp["slug"]
+    bx = float(fp["body_x"])
+    by = float(fp["body_y"])
+    pins = int(fp["pins"])
+    pitch = float(fp["pitch"])
+    fam = fp["family"]
+    fslug = fp["family_slug"]
+    name = slug.upper().replace("-", "_")[:32]
+
+    # auto_2d3d Pogo catalogue covers fine & standard pitches up to 1.27 mm; clamp coarse power pitches to 1.27 mm
+    pogo = Pogo.for_pitch(min(max(pitch, 0.35), 1.27))
+
+    if fam == "TO_POWER":
+        # Power device terminals: row of leads at -Y edge + drain/collector thermal tab pad at +Y
+        lead_count = max(2, pins)
+        span = (lead_count - 1) * pitch
+        if span > bx - 1.2:
+            eff_pitch = (bx - 1.4) / max(1, lead_count - 1)
+        else:
+            eff_pitch = pitch
+        pts = [
+            (round((i - (lead_count - 1) / 2.0) * eff_pitch, 4), round(-by / 2.0 + min(1.6, by * 0.22), 4))
+            for i in range(lead_count)
+        ]
+        # Add Kelvin drain/tab contact center
+        pts.append((0.0, round(by / 2.0 - min(2.4, by * 0.28), 4)))
+        chip = Chip(name, "TO", bx, by, 4.5, min(eff_pitch, pitch), pts)
+        return chip, pogo, "power_tabs"
+
+    if fslug in ("soic-sop-tssop-test-sockets", "dfn-son-wson-test-sockets"):
+        # Dual-row contacts along West (-X) and East (+X) edges
+        per_side = max(2, pins // 2)
+        eff_pitch = pitch
+        if (per_side - 1) * eff_pitch > by - 0.6:
+            eff_pitch = (by - 0.7) / max(1, per_side - 1)
+        x_pos = max(0.4, bx / 2.0 - (0.45 if fslug.startswith("dfn") else 0.55))
+        pts = []
+        for i in range(per_side):
+            yy = round((i - (per_side - 1) / 2.0) * eff_pitch, 4)
+            pts.append((round(-x_pos, 4), yy))
+            pts.append((round(x_pos, 4), yy))
+        chip = Chip(name, "DFN" if fslug.startswith("dfn") else "SOIC", bx, by, 1.4, eff_pitch, pts)
+        return chip, pogo, "dual_row"
+
+    if fam in ("QFN", "QFP"):
+        # 4-sided perimeter contacts (QFN, LFCSP, CLCC, LQFP, TQFP)
+        nx = max(2, pins // 4)
+        ny = max(2, (pins - 2 * nx) // 2)
+        eff_pitch = pitch
+        max_side = max(nx, ny)
+        min_dim = min(bx, by)
+        if (max_side - 1) * eff_pitch > min_dim - 0.8:
+            eff_pitch = (min_dim - 0.9) / max(1, max_side - 1)
+        inset = 0.38 if fam == "QFN" else 0.55
+        chip = sg_qfn(name, bx, by, 0.9 if fam == "QFN" else 1.5, eff_pitch, nx, ny, edge_inset=inset, family=fam)
+        return chip, pogo, "perimeter"
+
+    # Ball / land grid array (BGA, FBGA, FCBGA, LGA, WLCSP, SiP)
+    side = max(2, int(math.ceil(math.sqrt(pins))))
+    cols = side
+    rows = max(2, int(math.ceil(pins / cols)))
+    eff_px = pitch if (cols - 1) * pitch <= bx - 0.5 else (bx - 0.6) / max(1, cols - 1)
+    eff_py = pitch if (rows - 1) * pitch <= by - 0.5 else (by - 0.6) / max(1, rows - 1)
+    pts = []
+    for r in range(rows):
+        for c in range(cols):
+            if len(pts) >= pins:
+                break
+            xx = round((c - (cols - 1) / 2.0) * eff_px, 4)
+            yy = round((r - (rows - 1) / 2.0) * eff_py, 4)
+            pts.append((xx, yy))
+    chip = Chip(name, "WLCSP" if fam == "WLCSP" else ("LGA" if fam == "LGA" else "BGA"), bx, by, 1.2, min(eff_px, eff_py), pts)
+    return chip, pogo, "grid"
+
+
+def build_structured_step_solid(fp: Dict[str, Any]) -> Part.Shape:
+    """Build a manifold 3D socket solid via auto_2d3d socketgen.build + FreeCAD Open CASCADE."""
     kx = float(fp["keepout_x"])
     ky = float(fp["keepout_y"])
     bx = float(fp["body_x"])
     by = float(fp["body_y"])
     base_h = float(fp["base_h"])
     lid_h = float(fp["lid_h"])
-    pocket_d = float(fp["pocket_d"])
-    hole_r = float(fp["mount_hole_d"]) / 2.0
+    act_h = float(fp.get("actuator_h", 0.0) or 0.0)
+    top_lid_z = base_h + lid_h
+    mx = float(fp["mount_pitch_x"])
+    my = float(fp["mount_pitch_y"])
+    hole_d = float(fp["mount_hole_d"])
 
-    # 1. Outer dielectric socket housing base centered on XY, Z=[0, base_h]
-    base = Part.makeBox(kx, ky, base_h, FreeCAD.Vector(-kx / 2.0, -ky / 2.0, 0.0))
+    # 1. Base housing block (0 .. base_h) with NW Pin-1 orientation chamfer
+    base = sg_build.box(-kx / 2.0, kx / 2.0, -ky / 2.0, ky / 2.0, 0.0, base_h)
+    chamfer_c = min(2.4, max(1.4, min(kx, ky) * 0.08))
+    # Cut NW corner (-X, +Y) triangle prism for Pin-1 visual orientation
+    nw_pts = [
+        App.Vector(-kx / 2.0 - 0.1, ky / 2.0 + 0.1, -0.5),
+        App.Vector(-kx / 2.0 + chamfer_c, ky / 2.0 + 0.1, -0.5),
+        App.Vector(-kx / 2.0 - 0.1, ky / 2.0 - chamfer_c, -0.5),
+        App.Vector(-kx / 2.0 - 0.1, ky / 2.0 + 0.1, -0.5),
+    ]
+    nw_wire = Part.makePolygon(nw_pts)
+    nw_prism = Part.Face(nw_wire).extrude(App.Vector(0, 0, top_lid_z + act_h + 2.0))
+    base = sg_build.cut(base, [nw_prism])
 
-    # Pin-1 45-degree chamfer cut at top-left (-kx/2, +ky/2)
-    chamfer_size = 2.6
-    cutter = Part.makeBox(chamfer_size * 2.0, chamfer_size * 2.0, base_h + lid_h + 2.0)
-    cutter.translate(FreeCAD.Vector(-chamfer_size, -chamfer_size, -0.5))
-    cutter.rotate(FreeCAD.Vector(0.0, 0.0, 0.0), FreeCAD.Vector(0.0, 0.0, 1.0), 45.0)
-    cutter.translate(FreeCAD.Vector(-kx / 2.0, ky / 2.0, 0.0))
-    shape = base.cut(cutter)
+    # 2. Stepped upper lid / actuation frame (base_h .. base_h + lid_h), inset so mounting bosses remain accessible
+    lid_inset = 0.0
+    # Keep outer envelope exact at keepout_x * keepout_y, with a stepped top collar recess so CAD shows base/lid split
+    lid_outer_x = max(bx + 5.0, kx - 2.2)
+    lid_outer_y = max(by + 5.0, ky - 2.2)
+    # Note: to preserve exact Z=top_lid_z and outer X/Y keep-out with visible base-to-lid split, cut a 0.9mm step groove at Z=base_h
+    lid = sg_build.box(-lid_outer_x / 2.0, lid_outer_x / 2.0, -lid_outer_y / 2.0, lid_outer_y / 2.0, base_h, top_lid_z)
+    lid = sg_build.cut(lid, [nw_prism])
 
-    # 2. Recessed IC locating pocket + 4 corner probe/datum reliefs
-    px = bx + 0.2
-    py = by + 0.2
-    pocket = Part.makeBox(px, py, pocket_d + 0.2, FreeCAD.Vector(-px / 2.0, -py / 2.0, base_h - pocket_d))
-    shape = shape.cut(pocket)
+    # Latch boss on South (-Y) face so lid actuation direction is immediately clear in 3D ECAD/MCAD
+    latch_w = min(max(5.0, bx * 0.45), kx * 0.36)
+    latch = sg_build.box(-latch_w / 2.0, latch_w / 2.0, -ky / 2.0, -lid_outer_y / 2.0 + 0.4, base_h + 0.6, top_lid_z - 0.8)
+    hinge = sg_build.box(-latch_w / 2.0, latch_w / 2.0, lid_outer_y / 2.0 - 0.4, ky / 2.0, base_h + 0.4, top_lid_z - 1.2)
 
-    relief_r = max(0.35, min(0.8, min(bx, by) * 0.08))
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            rc = Part.makeCylinder(
-                relief_r,
-                pocket_d + 0.3,
-                FreeCAD.Vector(sx * px / 2.0, sy * py / 2.0, base_h - pocket_d - 0.1),
-            )
-            shape = shape.cut(rc)
+    solid = sg_build.fuse(base, [lid, latch, hinge])
 
-    # 3. Upper lid / actuator mechanism silhouette
-    wall_t = max(2.2, min(4.0, (kx - px) * 0.28))
-    if fp["family"] == "TO_POWER":
-        # Open Kelvin clamp frame + inter-lead anti-creepage barrier ribs
-        outer_lid = Part.makeBox(kx - 2.0, ky - 2.0, lid_h, FreeCAD.Vector(-(kx - 2.0) / 2.0, -(ky - 2.0) / 2.0, base_h))
-        inner_win = Part.makeBox(px + 2.0, py + 2.0, lid_h + 0.2, FreeCAD.Vector(-(px + 2.0) / 2.0, -(py + 2.0) / 2.0, base_h - 0.1))
-        lid = outer_lid.cut(inner_win)
-        # Anti-creepage barriers below package lead area
-        num_ribs = max(2, int(fp["pins"]) - 1)
-        span = (num_ribs - 1) * float(fp["pitch"])
-        for i in range(num_ribs):
-            rx = -span / 2.0 + i * float(fp["pitch"]) if num_ribs > 1 else 0.0
-            rib = Part.makeBox(1.1, 8.5, lid_h * 0.75, FreeCAD.Vector(rx - 0.55, -ky / 2.0 + 3.0, base_h))
-            lid = lid.fuse(rib)
-        shape = shape.fuse(lid)
-    elif int(fp["pins"]) >= 400:
-        # Rotary screw-down floating pressure frame + cross clamping bridge
-        ring_outer = Part.makeBox(kx - 1.6, ky - 1.6, lid_h, FreeCAD.Vector(-(kx - 1.6) / 2.0, -(ky - 1.6) / 2.0, base_h))
-        ring_inner = Part.makeBox(px + 2.5, py + 2.5, lid_h + 0.2, FreeCAD.Vector(-(px + 2.5) / 2.0, -(py + 2.5) / 2.0, base_h - 0.1))
-        frame = ring_outer.cut(ring_inner)
-        bridge_w = max(8.0, px * 0.42)
-        bridge = Part.makeBox(kx - 2.4, bridge_w, 3.2, FreeCAD.Vector(-(kx - 2.4) / 2.0, -bridge_w / 2.0, base_h + lid_h - 3.2))
-        knob = Part.makeCylinder(max(5.5, bridge_w * 0.45), 4.0, FreeCAD.Vector(0.0, 0.0, base_h + lid_h))
-        shape = shape.fuse(frame).fuse(bridge).fuse(knob)
+    # 3. Optional rotary torque knob (for high-pin FCBGA / LGA sockets with actuator_h > 0)
+    if act_h > 0:
+        knob_d = min(max(12.0, min(bx, by) * 0.48), min(lid_outer_x, lid_outer_y) * 0.55)
+        knob = sg_build.cylz(knob_d, 0.0, 0.0, top_lid_z - 0.2, top_lid_z + act_h)
+        solid = sg_build.fuse(solid, [knob])
     else:
-        # Hinged clamshell bezel around perimeter + rear hinge block + front latch lip
-        outer_lid = Part.makeBox(kx - 2.0, ky - 2.0, lid_h, FreeCAD.Vector(-(kx - 2.0) / 2.0, -(ky - 2.0) / 2.0, base_h))
-        win_x = max(px + 1.5, kx - 2.0 - 2.0 * wall_t - 4.0)
-        win_y = max(py + 1.5, ky - 2.0 - 2.0 * wall_t - 4.0)
-        inner_win = Part.makeBox(win_x, win_y, lid_h + 0.2, FreeCAD.Vector(-win_x / 2.0, -win_y / 2.0, base_h - 0.1))
-        bezel = outer_lid.cut(inner_win)
-        hinge = Part.makeBox(kx * 0.55, 3.0, lid_h * 0.7, FreeCAD.Vector(-kx * 0.275, ky / 2.0 - 3.2, base_h))
-        latch = Part.makeBox(kx * 0.36, 2.6, 2.2, FreeCAD.Vector(-kx * 0.18, -ky / 2.0 + 0.4, base_h + lid_h - 2.2))
-        shape = shape.fuse(bezel).fuse(hinge).fuse(latch)
+        # Top lid thermal / optical relief recess
+        win_x = max(2.2, min(bx * 0.72, lid_outer_x - 7.0))
+        win_y = max(2.2, min(by * 0.72, lid_outer_y - 7.0))
+        top_recess = sg_build.box(-win_x / 2.0, win_x / 2.0, -win_y / 2.0, win_y / 2.0, top_lid_z - 1.4, top_lid_z + 0.5)
+        solid = sg_build.cut(solid, [top_recess])
 
-    # 4. Four corner PCB mounting through-holes
-    mx = kx - 6.0
-    my = ky - 6.0
+    # 4. Internal CNC IC nest pocket + 4 corner dog-bone relief ears + underside probe-field relief
+    pocket_z0 = max(2.2, base_h - 1.6)
+    pocket_z1 = base_h + 0.4
+    ic_pocket = sg_build.box(-bx / 2.0, bx / 2.0, -by / 2.0, by / 2.0, pocket_z0, pocket_z1)
+    ear_d = min(1.6, max(0.75, min(bx, by) * 0.14))
+    ears = [
+        sg_build.cylz(ear_d, sx * (bx / 2.0 + 0.08), sy * (by / 2.0 + 0.08), pocket_z0, pocket_z1)
+        for sx in (-1.0, 1.0)
+        for sy in (-1.0, 1.0)
+    ]
+    btm_win_x = max(1.6, bx - 0.8)
+    btm_win_y = max(1.6, by - 0.8)
+    btm_relief = sg_build.box(-btm_win_x / 2.0, btm_win_x / 2.0, -btm_win_y / 2.0, btm_win_y / 2.0, -0.2, 0.8)
+
+    cuts = [ic_pocket, btm_relief, *ears]
+
+    # Power socket inter-lead anti-creepage slots on South bottom edge
+    if fp["family"] == "TO_POWER" and int(fp["pins"]) >= 3:
+        lead_n = min(int(fp["pins"]), 8)
+        pitch = float(fp["pitch"])
+        span = (lead_n - 1) * pitch
+        if span <= bx - 1.0:
+            slot_w = min(0.8, max(0.35, pitch * 0.28))
+            for i in range(lead_n - 1):
+                sx = (i + 0.5 - (lead_n - 1) / 2.0) * pitch
+                cuts.append(
+                    sg_build.box(
+                        sx - slot_w / 2.0,
+                        sx + slot_w / 2.0,
+                        -by / 2.0 - 1.2,
+                        -by / 2.0 + 1.4,
+                        0.8,
+                        pocket_z0 + 0.8,
+                    )
+                )
+
+    # 5. 4x PCB mounting screw through-holes through full base/collar
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            hole = Part.makeCylinder(
-                hole_r,
-                base_h + lid_h + 6.0,
-                FreeCAD.Vector(sx * mx / 2.0, sy * my / 2.0, -1.0),
-            )
-            shape = shape.cut(hole)
+            hx = sx * mx / 2.0
+            hy = sy * my / 2.0
+            cuts.append(sg_build.cylz(hole_d, hx, hy, -1.0, top_lid_z + act_h + 1.0))
 
-    return shape.removeSplitter()
+    solid = sg_build.cut(solid, cuts)
+    if solid.isNull() or not solid.isValid() or len(solid.Solids) != 1:
+        raise RuntimeError(f"Invalid B-rep solid for {fp['slug']}: valid={solid.isValid()}, solids={len(solid.Solids)}")
+    return solid
 
 
-def write_keepout_svg(fp: Dict[str, Any], out_svg: Path) -> None:
-    """Write a crisp dimensioned top-view PCB keep-out blueprint SVG."""
+def export_step(fp: Dict[str, Any], solid: Part.Shape, out_path: Path) -> None:
+    doc_name = fp["slug"].replace("-", "_")
+    doc = App.newDocument(doc_name)
+    try:
+        obj = doc.addObject("Part::Feature", "SocketReference")
+        obj.Label = f"{fp['short_code']} Socket Reference"
+        obj.Shape = solid
+        doc.recompute()
+        Import.export([obj], str(out_path))
+    finally:
+        App.closeDocument(doc.Name)
+
+
+def render_blueprint_svg(fp: Dict[str, Any], chip: Chip, pogo: Pogo, layout_kind: str) -> str:
+    """Render a 520x420 top-view CAD keep-out SVG blueprint enriched with auto_2d3d contact geometry."""
     kx = float(fp["keepout_x"])
     ky = float(fp["keepout_y"])
     bx = float(fp["body_x"])
     by = float(fp["body_y"])
-    mx = round(kx - 6.0, 1)
-    my = round(ky - 6.0, 1)
+    mx = float(fp["mount_pitch_x"])
+    my = float(fp["mount_pitch_y"])
     hole_d = float(fp["mount_hole_d"])
+    total_h = float(fp["total_height"])
 
-    w, h = 520, 420
-    scale = min(230.0 / kx, 210.0 / ky)
-    cx, cy = 240.0, 200.0
-    kw_px = kx * scale
-    kh_px = ky * scale
-    bw_px = bx * scale
-    bh_px = by * scale
-    mx_px = mx * scale
-    my_px = my * scale
-    hr_px = max(3.5, (hole_d / 2.0) * scale)
+    cx, cy = 200.0, 200.0
+    scale = min(220.0 / max(kx, 1.0), 210.0 / max(ky, 1.0))
+    kw, kh = kx * scale, ky * scale
+    bw, bh = max(16.0, bx * scale), max(16.0, by * scale)
+    mw, mh = mx * scale, my * scale
+    hr = max(4.0, (hole_d * scale) / 2.0)
 
-    x0, y0 = cx - kw_px / 2.0, cy - kh_px / 2.0
-    bx0, by0 = cx - bw_px / 2.0, cy - bh_px / 2.0
-    cham = min(14.0, kw_px * 0.12)
+    x0, y0 = cx - kw / 2.0, cy - kh / 2.0
+    x1, y1 = cx + kw / 2.0, cy + kh / 2.0
+    chamfer = min(16.0, max(9.0, min(kw, kh) * 0.08))
 
-    holes_svg = []
-    for sx in (-1.0, 1.0):
-        for sy in (-1.0, 1.0):
-            hx = cx + sx * mx_px / 2.0
-            hy = cy + sy * my_px / 2.0
-            holes_svg.append(
-                f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="{hr_px:.1f}" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>'
+    # Contact rendering inside IC pocket (scaled from chip coordinates)
+    c_scale_x = bw / max(bx, 0.1)
+    c_scale_y = bh / max(by, 0.1)
+    contact_elems: List[str] = []
+    contacts = chip.contacts
+    # Subsample visually only for 600+ ball arrays so SVG stays crisp and compact (<14 KB)
+    step = 2 if len(contacts) > 500 else 1
+    dot_r = max(0.85, min(2.4, pogo.barrel_d * min(c_scale_x, c_scale_y) * 0.42))
+    for idx in range(0, len(contacts), step):
+        px, py = contacts[idx]
+        sx = cx + px * c_scale_x
+        sy = cy - py * c_scale_y  # +Y in CAD is up (-Y in SVG)
+        if layout_kind == "power_tabs" and idx == len(contacts) - 1:
+            tw = min(bw * 0.56, 26.0)
+            th = min(bh * 0.28, 16.0)
+            contact_elems.append(
+                f'<rect x="{sx - tw / 2:.1f}" y="{sy - th / 2:.1f}" width="{tw:.1f}" height="{th:.1f}" rx="1.5" '
+                f'fill="#38bdf8" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="1"/>'
+            )
+        elif layout_kind in ("dual_row", "perimeter") and fp["family"] == "QFP":
+            lw = 3.6 if abs(px) > abs(py) else 1.7
+            lh = 1.7 if abs(px) > abs(py) else 3.6
+            contact_elems.append(
+                f'<rect x="{sx - lw / 2:.1f}" y="{sy - lh / 2:.1f}" width="{lw:.1f}" height="{lh:.1f}" '
+                f'fill="#93c5fd" fill-opacity="0.85"/>'
+            )
+        else:
+            contact_elems.append(
+                f'<circle cx="{sx:.1f}" cy="{sy:.1f}" r="{dot_r:.2f}" fill="#93c5fd" fill-opacity="0.82"/>'
             )
 
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="{fp["code"]} PCB keep-out blueprint">
-  <rect width="{w}" height="{h}" rx="10" fill="#0f172a"/>
+    # Center exposed pad cue for QFN / LFCSP / DFN / WSON
+    epad_svg = ""
+    if fp["family"] == "QFN" and fp["family_slug"] != "plcc-clcc-lcc-test-sockets":
+        ew, eh = bw * 0.46, bh * 0.46
+        epad_svg = (
+            f'<rect x="{cx - ew / 2:.1f}" y="{cy - eh / 2:.1f}" width="{ew:.1f}" height="{eh:.1f}" rx="1.5" '
+            f'fill="#0ea5e9" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3 2"/>'
+        )
+
+    holes_svg = "".join(
+        f'<circle cx="{cx + sx * mw / 2:.1f}" cy="{cy + sy * mh / 2:.1f}" r="{hr:.1f}" '
+        f'fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>'
+        f'<line x1="{cx + sx * mw / 2 - hr - 3:.1f}" y1="{cy + sy * mh / 2:.1f}" '
+        f'x2="{cx + sx * mw / 2 + hr + 3:.1f}" y2="{cy + sy * mh / 2:.1f}" stroke="#475569" stroke-width="0.8"/>'
+        f'<line x1="{cx + sx * mw / 2:.1f}" y1="{cy + sy * mh / 2 - hr - 3:.1f}" '
+        f'x2="{cx + sx * mw / 2:.1f}" y2="{cy + sy * mh / 2 + hr + 3:.1f}" stroke="#475569" stroke-width="0.8"/>'
+        for sx in (-1.0, 1.0)
+        for sy in (-1.0, 1.0)
+    )
+
+    lid_pad = min(11.0, kw * 0.06)
+    code_esc = escape(fp["code"])
+    ic_label = escape(f"{bx:g}x{by:g}")
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 420" role="img" aria-label="{code_esc} PCB keep-out blueprint">
+  <rect width="520" height="420" rx="10" fill="#0f172a"/>
   <defs>
     <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
       <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect width="{w}" height="{h}" rx="10" fill="url(#grid)"/>
+  <rect width="520" height="420" rx="10" fill="url(#grid)"/>
 
   <!-- Header -->
-  <text x="20" y="28" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" font-weight="700">{fp["code"]}</text>
-  <text x="20" y="46" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Preliminary PCB Keep-Out &amp; Socket Footprint Reference (Top View)</text>
+  <text x="20" y="27" fill="#f8fafc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" font-weight="700">{code_esc}</text>
+  <text x="20" y="45" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">Structured 3D STEP (AP214) &amp; PCB Keep-Out Blueprint (Top View · mm)</text>
+
+  <!-- Centerlines -->
+  <line x1="{x0 - 10:.1f}" y1="{cy:.1f}" x2="{x1 + 10:.1f}" y2="{cy:.1f}" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
+  <line x1="{cx:.1f}" y1="{y0 - 10:.1f}" x2="{cx:.1f}" y2="{y1 + 10:.1f}" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
 
   <!-- Outer Socket Keep-Out Polygon with Pin-1 Chamfer -->
-  <polygon points="{x0+cham:.1f},{y0:.1f} {x0+kw_px:.1f},{y0:.1f} {x0+kw_px:.1f},{y0+kh_px:.1f} {x0:.1f},{y0+kh_px:.1f} {x0:.1f},{y0+cham:.1f}"
-           fill="#1e293b" fill-opacity="0.72" stroke="#22d3ee" stroke-width="2" stroke-dasharray="6 3"/>
+  <polygon points="{x0 + chamfer:.1f},{y0:.1f} {x1:.1f},{y0:.1f} {x1:.1f},{y1:.1f} {x0:.1f},{y1:.1f} {x0:.1f},{y0 + chamfer:.1f}"
+           fill="#1e293b" fill-opacity="0.76" stroke="#22d3ee" stroke-width="2" stroke-dasharray="6 3"/>
 
-  <!-- Inner Lid Window -->
-  <rect x="{x0+10:.1f}" y="{y0+10:.1f}" width="{max(20.0, kw_px-20):.1f}" height="{max(20.0, kh_px-20):.1f}" rx="3"
+  <!-- Stepped Upper Lid / Frame Envelope -->
+  <rect x="{x0 + lid_pad:.1f}" y="{y0 + lid_pad:.1f}" width="{kw - 2 * lid_pad:.1f}" height="{kh - 2 * lid_pad:.1f}" rx="3"
         fill="none" stroke="#475569" stroke-width="1.2"/>
 
-  <!-- IC Package Pocket -->
-  <rect x="{bx0:.1f}" y="{by0:.1f}" width="{bw_px:.1f}" height="{bh_px:.1f}" rx="2"
-        fill="#2563eb" fill-opacity="0.28" stroke="#60a5fa" stroke-width="1.8"/>
-  <text x="{cx:.1f}" y="{cy+4:.1f}" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="11" font-weight="600">IC {bx:g}x{by:g}</text>
+  <!-- IC Package Nest Pocket & Contacts -->
+  <rect x="{cx - bw / 2:.1f}" y="{cy - bh / 2:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2"
+        fill="#1d4ed8" fill-opacity="0.24" stroke="#60a5fa" stroke-width="1.7"/>
+  {epad_svg}
+  {"".join(contact_elems)}
+  <rect x="{cx - 26:.1f}" y="{cy - 8:.1f}" width="52" height="16" rx="3" fill="#0f172a" fill-opacity="0.82"/>
+  <text x="{cx:.1f}" y="{cy + 3.5:.1f}" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">IC {ic_label}</text>
 
-  <!-- Pin 1 Marker -->
-  <polygon points="{x0+6:.1f},{y0+cham+10:.1f} {x0+cham+10:.1f},{y0+6:.1f} {x0+6:.1f},{y0+6:.1f}" fill="#f59e0b"/>
-  <text x="{x0-4:.1f}" y="{y0-6:.1f}" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10" font-weight="700">PIN 1</text>
+  <!-- Pin 1 Orientation Marker -->
+  <polygon points="{x0 + 4:.1f},{y0 + chamfer + 6:.1f} {x0 + chamfer + 6:.1f},{y0 + 4:.1f} {x0 + 4:.1f},{y0 + 4:.1f}" fill="#f59e0b"/>
+  <text x="{x0:.1f}" y="{y0 - 7:.1f}" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10" font-weight="700">PIN 1 (A1)</text>
 
   <!-- 4x Mounting Holes -->
-  {"".join(holes_svg)}
+  {holes_svg}
 
-  <!-- Dimension Lines: Width (bottom) -->
-  <line x1="{x0:.1f}" y1="{y0+kh_px+22:.1f}" x2="{x0+kw_px:.1f}" y2="{y0+kh_px+22:.1f}" stroke="#22d3ee" stroke-width="1.3"/>
-  <line x1="{x0:.1f}" y1="{y0+kh_px+4:.1f}" x2="{x0:.1f}" y2="{y0+kh_px+28:.1f}" stroke="#22d3ee" stroke-width="1"/>
-  <line x1="{x0+kw_px:.1f}" y1="{y0+kh_px+4:.1f}" x2="{x0+kw_px:.1f}" y2="{y0+kh_px+28:.1f}" stroke="#22d3ee" stroke-width="1"/>
-  <text x="{cx:.1f}" y="{y0+kh_px+38:.1f}" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Keep-Out X: {kx:g} mm</text>
+  <!-- Dimension Lines: Keep-Out X (bottom) -->
+  <line x1="{x0:.1f}" y1="{y1 + 20:.1f}" x2="{x1:.1f}" y2="{y1 + 20:.1f}" stroke="#22d3ee" stroke-width="1.3"/>
+  <line x1="{x0:.1f}" y1="{y1 + 4:.1f}" x2="{x0:.1f}" y2="{y1 + 26:.1f}" stroke="#22d3ee" stroke-width="1"/>
+  <line x1="{x1:.1f}" y1="{y1 + 4:.1f}" x2="{x1:.1f}" y2="{y1 + 26:.1f}" stroke="#22d3ee" stroke-width="1"/>
+  <text x="{cx:.1f}" y="{y1 + 36:.1f}" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Keep-Out X: {kx:g} mm (Holes: {mx:g} mm)</text>
 
-  <!-- Dimension Lines: Height (right) -->
-  <line x1="{x0+kw_px+22:.1f}" y1="{y0:.1f}" x2="{x0+kw_px+22:.1f}" y2="{y0+kh_px:.1f}" stroke="#22d3ee" stroke-width="1.3"/>
-  <line x1="{x0+kw_px+4:.1f}" y1="{y0:.1f}" x2="{x0+kw_px+28:.1f}" y2="{y0:.1f}" stroke="#22d3ee" stroke-width="1"/>
-  <line x1="{x0+kw_px+4:.1f}" y1="{y0+kh_px:.1f}" x2="{x0+kw_px+28:.1f}" y2="{y0+kh_px:.1f}" stroke="#22d3ee" stroke-width="1"/>
-  <text x="{x0+kw_px+34:.1f}" y="{cy+4:.1f}" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="11" font-weight="700">Y: {ky:g} mm</text>
+  <!-- Dimension Lines: Keep-Out Y (right) -->
+  <line x1="{x1 + 18:.1f}" y1="{y0:.1f}" x2="{x1 + 18:.1f}" y2="{y1:.1f}" stroke="#22d3ee" stroke-width="1.3"/>
+  <line x1="{x1 + 4:.1f}" y1="{y0:.1f}" x2="{x1 + 24:.1f}" y2="{y0:.1f}" stroke="#22d3ee" stroke-width="1"/>
+  <line x1="{x1 + 4:.1f}" y1="{y1:.1f}" x2="{x1 + 24:.1f}" y2="{y1:.1f}" stroke="#22d3ee" stroke-width="1"/>
+  <text x="{x1 + 26:.1f}" y="{cy + 4:.1f}" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Y: {ky:g} mm</text>
 
   <!-- Right Spec Callout -->
-  <rect x="380" y="72" width="124" height="126" rx="6" fill="#020617" stroke="#334155" stroke-width="1"/>
-  <text x="392" y="94" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10" font-weight="700">REF SPECS</text>
-  <text x="392" y="114" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Pins: {fp["pins"]}</text>
-  <text x="392" y="131" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Pitch: {fp["pitch"]:g} mm</text>
-  <text x="392" y="148" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Holes: 4x {fp["mount_screw"]} ({hole_d:g}mm)</text>
-  <text x="392" y="165" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Hole Pitch: {mx:g}x{my:g}</text>
-  <text x="392" y="182" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">H: {fp["base_h"]+fp["lid_h"]:g} mm nom.</text>
+  <rect x="364" y="64" width="142" height="162" rx="6" fill="#020617" stroke="#334155" stroke-width="1"/>
+  <text x="375" y="84" fill="#38bdf8" font-family="ui-monospace, monospace" font-size="10" font-weight="700">CAD &amp; PROBE SPECS</text>
+  <text x="375" y="103" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Contacts: {fp['pins']}</text>
+  <text x="375" y="120" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Min Pitch: {fp['pitch']:.2f} mm</text>
+  <text x="375" y="137" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Mount: 4x {escape(fp['mount_screw'])} (Ø{hole_d:g})</text>
+  <text x="375" y="154" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Hole Pitch: {mx:g}x{my:g} mm</text>
+  <text x="375" y="171" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Ref Probe Ø: {pogo.barrel_d:.2f} mm</text>
+  <text x="375" y="188" fill="#e2e8f0" font-family="ui-sans-serif, sans-serif" font-size="10">Work Stroke: {pogo.work:.2f} mm</text>
+  <text x="375" y="205" fill="#94a3b8" font-family="ui-sans-serif, sans-serif" font-size="10">Nom. Height: ~{total_h:g} mm</text>
+
+  <!-- Legend Box -->
+  <rect x="364" y="238" width="142" height="72" rx="6" fill="#020617" stroke="#1e293b" stroke-width="1"/>
+  <text x="375" y="256" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="9.5" font-weight="700">STEP AP214 INCLUDED</text>
+  <text x="375" y="273" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="9.5">• 4x mounting holes</text>
+  <text x="375" y="288" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="9.5">• IC nest &amp; Pin-1 chamfer</text>
+  <text x="375" y="303" fill="#cbd5e1" font-family="ui-sans-serif, sans-serif" font-size="9.5">• Lid &amp; height envelope</text>
 
   <!-- Footer -->
-  <text x="20" y="{h-16}" fill="#64748b" font-family="ui-sans-serif, sans-serif" font-size="10">Preliminary CAD/keep-out guidance only; final dimensions confirmed per IC package outline drawing | fasticsocket.com</text>
+  <text x="20" y="404" fill="#64748b" font-family="ui-sans-serif, sans-serif" font-size="10">Preliminary CAD/keep-out guidance; final dimensions confirmed against your IC package outline drawing | fasticsocket.com</text>
 </svg>
-'''
-    out_svg.write_text(svg, encoding="utf-8")
+"""
 
 
-def main() -> None:
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    PREVIEWS_DIR.mkdir(parents=True, exist_ok=True)
+def render_3d_preview_png(fp: Dict[str, Any], solid: Part.Shape, chip: Chip, pogo: Pogo, out_path: Path) -> None:
+    """Render a 2-panel 3D STEP isometric & mid-plane cutaway preview PNG using auto_2d3d socketgen.render."""
+    kx = float(fp["keepout_x"])
+    ky = float(fp["keepout_y"])
+    bx = float(fp["body_x"])
+    by = float(fp["body_y"])
+    mx = float(fp["mount_pitch_x"])
+    my = float(fp["mount_pitch_y"])
+    base_h = float(fp["base_h"])
+    pocket_z0 = max(2.2, base_h - 1.6)
 
-    catalog: List[Dict[str, Any]] = []
+    deflection = max(0.08, min(kx, ky) * 0.008)
+    housing_verts, housing_tris = sg_render.mesh(solid, deflection)
+    items = [(housing_verts, housing_tris, (0.64, 0.76, 0.89), (0.0, 0.0, 0.0))]
+
+    # Add representative gold spring-probe tips inside the CNC IC pocket
+    contacts = chip.contacts
+    step = max(1, len(contacts) // 220)
+    tip_d = min(max(0.24, pogo.barrel_d * 0.82), max(0.32, float(fp["pitch"]) * 0.62))
+    probe_shapes = [
+        sg_build.cylz(tip_d, float(px), float(py), pocket_z0 - 0.5, pocket_z0 + 0.55)
+        for px, py in contacts[::step]
+    ]
+    if probe_shapes:
+        probe_comp = Part.makeCompound(probe_shapes)
+        pv, pt = sg_render.mesh(probe_comp, max(0.05, tip_d * 0.28))
+        if len(pt):
+            items.append((pv, pt, (0.96, 0.73, 0.16), (0.0, 0.0, 0.0)))
+
+    fig, axes = plt.subplots(1, 2, figsize=(8.8, 4.5), dpi=110, facecolor="#0f172a")
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.81, bottom=0.11, wspace=0.06)
+
+    for ax in axes:
+        ax.set_facecolor("#0f172a")
+
+    sg_render.draw(axes[0], items, az=-56, el=30, title="")
+    axes[0].set_title("3D STEP Isometric (AP214 + 4x Mount Holes)", color="#38bdf8", fontsize=9.5, fontweight="bold", pad=6)
+
+    sg_render.draw(axes[1], items, az=-64, el=22, title="", clip_y=0.0)
+    axes[1].set_title("Mid-Plane Cutaway (Y >= 0 Pocket & Bore)", color="#22d3ee", fontsize=9.5, fontweight="bold", pad=6)
+
+    title_code = fp["code"] if len(fp["code"]) <= 44 else fp["short_code"] + " (" + f"{fp['pitch']:.2f} mm pitch)"
+    fig.text(
+        0.035,
+        0.93,
+        f"{title_code} — 3D STEP (AP214) & Cutaway Preview",
+        color="#f8fafc",
+        fontsize=10.2,
+        fontweight="bold",
+        family="monospace",
+    )
+    fig.text(
+        0.035,
+        0.875,
+        f"Keep-Out: {kx:g}x{ky:g} mm  |  IC Pocket: {bx:g}x{by:g} mm  |  Mount: 4x {fp['mount_screw']} ({mx:g}x{my:g} mm)  |  Nom. H: ~{fp['total_height']:g} mm",
+        color="#94a3b8",
+        fontsize=8.6,
+    )
+    fig.text(
+        0.035,
+        0.035,
+        "Generated from Open CASCADE B-Rep STEP geometry (auto_2d3d) · Final probe & housing tolerances confirmed per POD | fasticsocket.com",
+        color="#64748b",
+        fontsize=7.8,
+    )
+    fig.savefig(str(out_path), facecolor="#0f172a")
+    plt.close(fig)
+
+
+def main() -> int:
+    CAD_DIR.mkdir(parents=True, exist_ok=True)
+    built_steps = 0
+    built_svgs = 0
+    built_pngs = 0
+
     for fp in FOOTPRINTS:
         slug = fp["slug"]
-        step_path = MODELS_DIR / f"{slug}.step"
-        svg_path = PREVIEWS_DIR / f"{slug}.svg"
+        step_path = CAD_DIR / f"{slug}.step"
+        svg_path = CAD_DIR / f"{slug}.svg"
+        png_path = CAD_DIR / f"{slug}-3d.png"
 
-        solid = build_socket_solid(fp)
-        solid.exportStep(str(step_path))
+        chip, pogo, layout_kind = _derive_auto2d3d_chip_and_pogo(fp)
 
-        # Re-read exported STEP in FreeCAD to verify solid volume & bounding box
-        verified = Part.read(str(step_path))
-        bb = verified.BoundBox
-        assert verified.Volume > 100.0, f"Invalid zero/small volume for {slug}: {verified.Volume}"
-        assert abs(bb.XLength - fp["keepout_x"]) < 0.05, f"X bbox mismatch for {slug}: {bb.XLength}"
-        assert abs(bb.YLength - fp["keepout_y"]) < 0.05, f"Y bbox mismatch for {slug}: {bb.YLength}"
+        # Preserve already-shipped structured FreeCAD STEP files (>=20 KB); upgrade 5 KB box envelopes & build all new packages
+        need_step = (not step_path.exists()) or (step_path.stat().st_size < 20000)
+        if need_step:
+            solid = build_structured_step_solid(fp)
+            export_step(fp, solid, step_path)
+            built_steps += 1
 
-        write_keepout_svg(fp, svg_path)
+        # Verify STEP geometry in FreeCAD Part
+        verify = Part.Shape()
+        verify.read(str(step_path))
+        cyls = [f for f in verify.Faces if "Cylinder" in str(f.Surface)]
+        bb = verify.BoundBox
+        if len(verify.Solids) != 1 or not verify.isValid() or len(cyls) < 4:
+            raise RuntimeError(
+                f"STEP verification failed for {slug}: solids={len(verify.Solids)}, valid={verify.isValid()}, cyls={len(cyls)}"
+            )
+        if abs(bb.XLength - fp["keepout_x"]) > 0.05 or abs(bb.YLength - fp["keepout_y"]) > 0.05:
+            raise RuntimeError(
+                f"STEP BoundBox X/Y mismatch for {slug}: got ({bb.XLength:.2f}, {bb.YLength:.2f}), "
+                f"expected ({fp['keepout_x']}, {fp['keepout_y']})"
+            )
 
-        raw = step_path.read_bytes()
-        assert raw.lstrip().startswith(b"ISO-10303-21;"), f"Invalid STEP header for {slug}"
+        svg_text = render_blueprint_svg(fp, chip, pogo, layout_kind)
+        svg_path.write_text(svg_text, encoding="utf-8")
+        built_svgs += 1
 
-        mx = round(fp["keepout_x"] - 6.0, 1)
-        my = round(fp["keepout_y"] - 6.0, 1)
-        entry = {
-            **fp,
-            "mount_pitch_x": mx,
-            "mount_pitch_y": my,
-            "total_height": round(fp["base_h"] + fp["lid_h"], 1),
-            "volume_mm3": round(verified.Volume, 1),
-            "step_file": f"models/{slug}.step",
-            "preview_svg": f"previews/{slug}.svg",
-            "step_bytes": len(raw),
-            "step_sha256": hashlib.sha256(raw).hexdigest(),
-            "force_20gf_kgf": round(fp["pins"] * 20.0 / 1000.0, 2),
-            "force_35gf_kgf": round(fp["pins"] * 35.0 / 1000.0, 2),
-            "page_url": f"https://fasticsocket.com/footprints/{slug}",
-            "rfq_url": (
-                f"https://fasticsocket.com/?line={fp['line']}&package={fp['family']}"
-                f"&pins={fp['pins']}&pitch={fp['pitch']:g}&body_x={fp['body_x']:g}&body_y={fp['body_y']:g}#fast-quote"
-            ),
-        }
-        catalog.append(entry)
-        print(
-            f"VERIFIED STEP: {slug}.step ({len(raw)} bytes, "
-            f"bbox={bb.XLength:.1f}x{bb.YLength:.1f}x{bb.ZLength:.1f} mm, vol={verified.Volume:.0f} mm^3)"
-        )
+        render_3d_preview_png(fp, verify, chip, pogo, png_path)
+        built_pngs += 1
 
-    (BASE_DIR / "catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
-
-    cols = [
-        "slug", "code", "family", "line", "pins", "body_x", "body_y", "pitch",
-        "keepout_x", "keepout_y", "mount_screw", "mount_pitch_x", "mount_pitch_y",
-        "total_height", "force_20gf_kgf", "force_35gf_kgf", "step_file", "preview_svg", "page_url",
-    ]
-    with (BASE_DIR / "catalog.csv").open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=cols)
-        w.writeheader()
-        for row in catalog:
-            w.writerow({k: row[k] for k in cols})
-
-    print(f"Generated {len(catalog)} verified STEP models & SVG blueprints.")
+    print(
+        f"OK: verified {len(FOOTPRINTS)} footprints via auto_2d3d + FreeCAD "
+        f"(built {built_steps} structured STEP models, {built_svgs} 2D SVG blueprints, {built_pngs} 3D PNG renders)."
+    )
+    return 0
 
 
-if __name__ in ("__main__", "generate_step_library"):
-    main()
+if __name__ == "__main__":
+    raise SystemExit(main())

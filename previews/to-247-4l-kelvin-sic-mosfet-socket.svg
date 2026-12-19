@@ -12,43 +12,43 @@
   <text x="20" y="45" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.5">Structured 3D STEP (AP214) &amp; PCB Keep-Out Blueprint (Top View · mm)</text>
 
   <!-- Centerlines -->
-  <line x1="97.2" y1="200.0" x2="302.8" y2="200.0" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
-  <line x1="200.0" y1="85.0" x2="200.0" y2="315.0" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
+  <line x1="65.9" y1="204.0" x2="266.1" y2="204.0" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
+  <line x1="166.0" y1="92.0" x2="166.0" y2="316.0" stroke="#1e293b" stroke-width="1" stroke-dasharray="5 3"/>
 
   <!-- Outer Socket Keep-Out Polygon with Pin-1 Chamfer -->
-  <polygon points="122.1,95.0 292.8,95.0 292.8,305.0 107.2,305.0 107.2,109.8"
+  <polygon points="90.3,102.0 256.1,102.0 256.1,306.0 75.9,306.0 75.9,116.4"
            fill="#1e293b" fill-opacity="0.76" stroke="#22d3ee" stroke-width="2" stroke-dasharray="6 3"/>
 
   <!-- Stepped Upper Lid / Frame Envelope -->
-  <rect x="118.2" y="106.0" width="163.6" height="188.0" rx="3"
+  <rect x="86.7" y="112.8" width="158.6" height="182.4" rx="3"
         fill="none" stroke="#475569" stroke-width="1.2"/>
 
   <!-- IC Package Nest Pocket & Contacts -->
-  <rect x="160.9" y="148.7" width="78.1" height="102.6" rx="2"
+  <rect x="128.0" y="154.2" width="75.9" height="99.6" rx="2"
         fill="#1d4ed8" fill-opacity="0.24" stroke="#60a5fa" stroke-width="1.7"/>
   
-  <circle cx="181.4" cy="243.5" r="2.09" fill="#93c5fd" fill-opacity="0.82"/><circle cx="193.8" cy="243.5" r="2.09" fill="#93c5fd" fill-opacity="0.82"/><circle cx="206.2" cy="243.5" r="2.09" fill="#93c5fd" fill-opacity="0.82"/><circle cx="218.6" cy="243.5" r="2.09" fill="#93c5fd" fill-opacity="0.82"/><rect x="187.0" y="152.4" width="26.0" height="16.0" rx="1.5" fill="#38bdf8" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="1"/>
-  <rect x="174.0" y="192.0" width="52" height="16" rx="3" fill="#0f172a" fill-opacity="0.82"/>
-  <text x="200.0" y="203.5" text-anchor="middle" fill="#dbeafe" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">IC 16x21</text>
+  <circle cx="147.9" cy="246.2" r="2.03" fill="#93c5fd" fill-opacity="0.82"/><circle cx="160.0" cy="246.2" r="2.03" fill="#93c5fd" fill-opacity="0.82"/><circle cx="172.0" cy="246.2" r="2.03" fill="#93c5fd" fill-opacity="0.82"/><circle cx="184.1" cy="246.2" r="2.03" fill="#93c5fd" fill-opacity="0.82"/><rect x="153.0" y="157.6" width="26.0" height="16.0" rx="1.5" fill="#38bdf8" fill-opacity="0.35" stroke="#7dd3fc" stroke-width="1"/>
+  <rect x="133.0" y="195.5" width="66.0" height="17" rx="3.5" fill="#020617" fill-opacity="0.93" stroke="#38bdf8" stroke-width="0.6" stroke-opacity="0.55"/>
+  <text x="166.0" y="207.2" text-anchor="middle" fill="#e0f2fe" font-family="ui-monospace, monospace" font-size="9.5" font-weight="600">IC 16x21</text>
 
   <!-- Pin 1 Orientation Marker -->
-  <polygon points="111.2,115.8 128.1,99.0 111.2,99.0" fill="#f59e0b"/>
-  <text x="107.2" y="88.0" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10" font-weight="700">PIN 1 (A1)</text>
+  <polygon points="79.9,122.4 96.3,106.0 79.9,106.0" fill="#f59e0b"/>
+  <text x="75.9" y="95.0" fill="#fbbf24" font-family="ui-monospace, monospace" font-size="10" font-weight="700">PIN 1 (A1)</text>
 
   <!-- 4x Mounting Holes -->
-  <circle cx="121.9" cy="109.7" r="7.8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="111.0" y1="109.7" x2="132.7" y2="109.7" stroke="#475569" stroke-width="0.8"/><line x1="121.9" y1="98.8" x2="121.9" y2="120.5" stroke="#475569" stroke-width="0.8"/><circle cx="121.9" cy="290.3" r="7.8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="111.0" y1="290.3" x2="132.7" y2="290.3" stroke="#475569" stroke-width="0.8"/><line x1="121.9" y1="279.5" x2="121.9" y2="301.2" stroke="#475569" stroke-width="0.8"/><circle cx="278.1" cy="109.7" r="7.8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="267.3" y1="109.7" x2="289.0" y2="109.7" stroke="#475569" stroke-width="0.8"/><line x1="278.1" y1="98.8" x2="278.1" y2="120.5" stroke="#475569" stroke-width="0.8"/><circle cx="278.1" cy="290.3" r="7.8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="267.3" y1="290.3" x2="289.0" y2="290.3" stroke="#475569" stroke-width="0.8"/><line x1="278.1" y1="279.5" x2="278.1" y2="301.2" stroke="#475569" stroke-width="0.8"/>
+  <circle cx="90.1" cy="116.2" r="7.6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="79.5" y1="116.2" x2="100.7" y2="116.2" stroke="#475569" stroke-width="0.8"/><line x1="90.1" y1="105.6" x2="90.1" y2="126.8" stroke="#475569" stroke-width="0.8"/><circle cx="90.1" cy="291.8" r="7.6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="79.5" y1="291.8" x2="100.7" y2="291.8" stroke="#475569" stroke-width="0.8"/><line x1="90.1" y1="281.2" x2="90.1" y2="302.4" stroke="#475569" stroke-width="0.8"/><circle cx="241.9" cy="116.2" r="7.6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="231.3" y1="116.2" x2="252.5" y2="116.2" stroke="#475569" stroke-width="0.8"/><line x1="241.9" y1="105.6" x2="241.9" y2="126.8" stroke="#475569" stroke-width="0.8"/><circle cx="241.9" cy="291.8" r="7.6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><line x1="231.3" y1="291.8" x2="252.5" y2="291.8" stroke="#475569" stroke-width="0.8"/><line x1="241.9" y1="281.2" x2="241.9" y2="302.4" stroke="#475569" stroke-width="0.8"/>
 
   <!-- Dimension Lines: Keep-Out X (bottom) -->
-  <line x1="107.2" y1="325.0" x2="292.8" y2="325.0" stroke="#22d3ee" stroke-width="1.3"/>
-  <line x1="107.2" y1="309.0" x2="107.2" y2="331.0" stroke="#22d3ee" stroke-width="1"/>
-  <line x1="292.8" y1="309.0" x2="292.8" y2="331.0" stroke="#22d3ee" stroke-width="1"/>
-  <text x="200.0" y="341.0" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Keep-Out X: 38 mm (Holes: 32 mm)</text>
+  <line x1="75.9" y1="326.0" x2="256.1" y2="326.0" stroke="#22d3ee" stroke-width="1.3"/>
+  <line x1="75.9" y1="310.0" x2="75.9" y2="332.0" stroke="#22d3ee" stroke-width="1"/>
+  <line x1="256.1" y1="310.0" x2="256.1" y2="332.0" stroke="#22d3ee" stroke-width="1"/>
+  <text x="166.0" y="342.0" text-anchor="middle" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10" font-weight="700">Keep-Out X: 38 mm (Holes: 32 mm)</text>
 
-  <!-- Dimension Lines: Keep-Out Y (right) -->
-  <line x1="310.8" y1="95.0" x2="310.8" y2="305.0" stroke="#22d3ee" stroke-width="1.3"/>
-  <line x1="296.8" y1="95.0" x2="316.8" y2="95.0" stroke="#22d3ee" stroke-width="1"/>
-  <line x1="296.8" y1="305.0" x2="316.8" y2="305.0" stroke="#22d3ee" stroke-width="1"/>
-  <text x="318.8" y="204.0" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10.5" font-weight="700">Y: 43 mm</text>
+  <!-- Dimension Lines: Keep-Out Y (right, rotated vertically so zero overlap with spec card) -->
+  <line x1="274.1" y1="102.0" x2="274.1" y2="306.0" stroke="#22d3ee" stroke-width="1.3"/>
+  <line x1="260.1" y1="102.0" x2="280.1" y2="102.0" stroke="#22d3ee" stroke-width="1"/>
+  <line x1="260.1" y1="306.0" x2="280.1" y2="306.0" stroke="#22d3ee" stroke-width="1"/>
+  <text x="289.1" y="204.0" text-anchor="middle" transform="rotate(-90 289.1 204.0)" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="9.2" font-weight="700">Keep-Out Y: 43 mm (Holes: 37 mm)</text>
 
   <!-- Right Spec Callout -->
   <rect x="364" y="64" width="142" height="162" rx="6" fill="#020617" stroke="#334155" stroke-width="1"/>

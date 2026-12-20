@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this open IC test socket CAD library or engineering CLI dataset, please cite it as below."
+title: "Fast IC Socket: 54-Package 3D STEP/DXF Keep-Out Library, Sanitized QFN-32 3-Plate CNC Sample & Warpage CLI Tools"
+version: "1.0.0"
+date-released: "2026-12-20"
+license: "MIT"
+url: "https://fasticsocket.com/footprints"
+repository-code: "https://github.com/uu0913199-dot/ic-test-socket-3d-step-library"
+authors:
+  - name: "Fast IC Socket Engineering"
+    website: "https://fasticsocket.com"
+    city: "Bao'an District, Shenzhen"
+    country: "CN"
+keywords:
+  - IC test socket
+  - 3D STEP AP214
+  - AutoCAD DXF keep-out
+  - JEDEC package footprints
+  - FCBGA warpage
+  - TO-247-4L Kelvin
+  - QFN-32 PEEK micro-drilling
+  - PCB design

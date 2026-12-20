@@ -1,5 +1,7 @@
 # IC Test Socket 3D STEP (AP214) & 2D DXF Keep-Out Reference Library (v2.0 — 54 Packages)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25455169.svg)](https://doi.org/10.5281/zenodo.25455169)
+
 Structured **STEP (AP214)** 3D solid models with 4x mounting through-holes, **AutoCAD R12 (.DXF)** mechanical keep-out layers, **3D isometric/cutaway previews**, and dimensioned top-view **SVG PCB keep-out blueprints** across **54 JEDEC & power semiconductor packages** (BGA, FCBGA, eMMC FBGA-153, UFS FBGA-254, LGA, QFN, LFCSP, DFN, WSON, LQFP, TQFP, SOIC, TSSOP, WLCSP, PLCC/CLCC, SiP, and TO-247 / TOLL-8L / D2PAK-7L / LFPAK56).
 
 Maintained by **Fast IC Socket** ([fasticsocket.com/footprints](https://fasticsocket.com/footprints?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)) — custom IC test sockets for programming, open/short screening, HTOL/burn-in chambers, and 4-wire Kelvin power device validation.

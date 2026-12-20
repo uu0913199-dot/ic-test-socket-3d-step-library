@@ -86,4 +86,4 @@ Maintained by **Fast IC Socket** ([fasticsocket.com/footprints](https://fasticso
 - **FCBGA / LGA Warpage, Probe Stroke & PCB Backing-Stiffener Calculator**: [fasticsocket.com/specs#warpage-travel-calculator](https://fasticsocket.com/specs#warpage-travel-calculator&utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
 - **Parametric PCB Keep-Out & Custom DXF/STEP Builder**: [fasticsocket.com/specs#rfq-pack-builder](https://fasticsocket.com/specs#rfq-pack-builder&utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
 - **Drop-In Second-Source Footprint Checker (No PCB Respin)**: [fasticsocket.com/second-source](https://fasticsocket.com/second-source?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
-- **Companion Python CLI Engineering Tools**: [github.com/fasticsocket/ic-test-socket-engineering-tools](https://github.com/fasticsocket/ic-test-socket-engineering-tools)
+- **Companion Python CLI Engineering Tools**: [github.com/uu0913199-dot/ic-test-socket-engineering-tools](https://github.com/uu0913199-dot/ic-test-socket-engineering-tools)

@@ -1,6 +1,6 @@
 # IC Test Socket 3D STEP (AP214) & 2D DXF Keep-Out Reference Library (v2.0 — 54 Packages)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25455169.svg)](https://doi.org/10.5281/zenodo.25455169)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25455169.svg)](https://doi.org/10.5281/zenodo.25455169) [![PyPI](https://img.shields.io/pypi/v/ic-test-socket-engineering-tools.svg)](https://pypi.org/project/ic-test-socket-engineering-tools/) [![awesome-kicad](https://img.shields.io/badge/awesome--kicad-merged-brightgreen)](https://github.com/joanbono/awesome-kicad/pull/71)
 
 Structured **STEP (AP214)** 3D solid models with 4x mounting through-holes, **AutoCAD R12 (.DXF)** mechanical keep-out layers, **3D isometric/cutaway previews**, and dimensioned top-view **SVG PCB keep-out blueprints** across **54 JEDEC & power semiconductor packages** (BGA, FCBGA, eMMC FBGA-153, UFS FBGA-254, LGA, QFN, LFCSP, DFN, WSON, LQFP, TQFP, SOIC, TSSOP, WLCSP, PLCC/CLCC, SiP, and TO-247 / TOLL-8L / D2PAK-7L / LFPAK56).
 
@@ -82,10 +82,13 @@ Maintained by **Fast IC Socket** ([fasticsocket.com/footprints](https://fasticso
 - `catalog.json` & `catalog.csv` — Machine-readable dimensions, actuation force ranges (`20–35 gf/pin`), and SHA256 checksums
 - `Fast-IC-Socket-Capability-One-Pager.pdf` — 1-page technical overview & drop-in second-source capability sheet
 
-## Interactive Calculators & Custom Fixture Review
+## Companion KiCad Library, Python CLI (`v1.5.0`), Archives & Web Calculators
 
-- **Full Online 3D STEP & DXF Footprint Catalog**: [fasticsocket.com/footprints](https://fasticsocket.com/footprints?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
-- **FCBGA / LGA Warpage, Probe Stroke & PCB Backing-Stiffener Calculator**: [fasticsocket.com/specs#warpage-travel-calculator](https://fasticsocket.com/specs#warpage-travel-calculator&utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
-- **Parametric PCB Keep-Out & Custom DXF/STEP Builder**: [fasticsocket.com/specs#rfq-pack-builder](https://fasticsocket.com/specs#rfq-pack-builder&utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
+- **KiCad 8/9/10 Keep-Out Footprints (`v1.0.0`, 54 `.kicad_mod` + `.step`, MIT)**: [github.com/uu0913199-dot/kicad-ic-test-socket-footprints](https://github.com/uu0913199-dot/kicad-ic-test-socket-footprints) ([Release `v1.0.0`](https://github.com/uu0913199-dot/kicad-ic-test-socket-footprints/releases/tag/v1.0.0))
+- **Python CLI Engineering Tools (`PyPI v1.5.0`, 6 zero-dependency CLIs)**: `pip install ic-test-socket-engineering-tools` (`socket-force-estimator`, `fcbga-warpage-calc`, `pcb-keepout-rfq`, `soic-cavity-matcher`, `burnin-polymer-selector`, `kelvin-creepage-sizer`) — [PyPI](https://pypi.org/project/ic-test-socket-engineering-tools/) · [GitHub](https://github.com/uu0913199-dot/ic-test-socket-engineering-tools)
+- **Permanent Dataset Archives**: [CERN Zenodo DOI `10.5281/zenodo.25455169`](https://doi.org/10.5281/zenodo.25455169) · [Internet Archive Mirror (`archive.org`)](https://archive.org/details/fast-ic-socket-54pkg-cad-dataset-v1.0.0)
+- **Full Online 3D STEP & DXF Footprint Catalog (WebGL Orbit Viewer)**: [fasticsocket.com/footprints](https://fasticsocket.com/footprints?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
+- **Interactive Calculators (Warpage, Force, Kelvin Creepage & Keep-Out)**: [fasticsocket.com/specs](https://fasticsocket.com/specs?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
 - **Drop-In Second-Source Footprint Checker (No PCB Respin)**: [fasticsocket.com/second-source](https://fasticsocket.com/second-source?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
-- **Companion Python CLI Engineering Tools**: [github.com/uu0913199-dot/ic-test-socket-engineering-tools](https://github.com/uu0913199-dot/ic-test-socket-engineering-tools)
+- **Industry Application Workflows (SiC/GaN Power, AI FCBGA, HTOL, MCU Flashing)**: [fasticsocket.com/applications](https://fasticsocket.com/applications?utm_source=github&utm_medium=referral&utm_campaign=step_library_v2)
+- **Engineering Video Walkthroughs (`@Fasticsocket`)**: [QFN-32 3-Plate CNC](https://youtu.be/OJKU91BA8is) · [TO-247-4L Kelvin](https://youtu.be/oa2m_OZyeuM) · [FCBGA-1760 Warpage](https://youtu.be/bmGZjldjSMQ) · [SOIC vs. TSSOP](https://youtu.be/tz2I9HQ4uKE) · [Channel & 12 Shorts](https://www.youtube.com/@Fasticsocket)
